@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="The Council"/>
+<meta name="theme-color" content="#000000"/>
+<title>The Council</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000000;--surf:#050508;--surf2:#0a0a0f;--surf3:#0f0f16;
+  --b1:rgba(0,255,200,0.08);--b2:rgba(0,255,200,0.15);--b3:rgba(0,255,200,0.25);
+  --t1:#e8f4f0;--t2:#7a9990;--t3:#3a5550;
+  --cyan:#00ffc8;--cyan2:#00d4a8;--cyan3:rgba(0,255,200,0.15);
+  --red:#ff3355;--amber:#ffaa00;--violet:#8855ff;
+  --mood-accent:#00ffc8;--mood-glow:rgba(0,255,200,0.15);
+  --r:2px;--rs:2px;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--t1);min-height:100dvh;overscroll-behavior:none;position:relative}
+
+/* scanline overlay */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:1000}
+
+/* corner decoration */
+.corner{position:fixed;width:40px;height:40px;pointer-events:none;z-index:998;opacity:0.4}
+.corner-tl{top:calc(var(--st) + 4px);left:4px;border-top:1px solid var(--cyan);border-left:1px solid var(--cyan)}
+.corner-tr{top:calc(var(--st) + 4px);right:4px;border-top:1px solid var(--cyan);border-right:1px solid var(--cyan)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:99;background:rgba(0,0,0,0.95);border-bottom:1px solid var(--b2);padding:calc(12px + var(--st)) 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.bar::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0.4}
+.bar-l{display:flex;align-items:center;gap:12px}
+.bar-icon{display:flex;align-items:center;gap:3px}
+.bar-icon span{display:block;width:2px;background:var(--cyan);opacity:0.8}
+.bar-icon span:nth-child(1){height:8px}
+.bar-icon span:nth-child(2){height:14px}
+.bar-icon span:nth-child(3){height:10px}
+.bar-icon span:nth-child(4){height:16px}
+.bar-icon span:nth-child(5){height:6px}
+.bar-title{font-family:'Orbitron',monospace;font-size:13px;font-weight:600;color:var(--t1);letter-spacing:.2em;text-transform:uppercase}
+.bar-r{display:flex;align-items:center;gap:14px}
+.bar-time{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--cyan);letter-spacing:.1em}
+.mood-pill{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--mood-accent);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--b2);padding:3px 8px;border-radius:1px;transition:color 1s,border-color 1s}
+
+/* hero */
+.hero{padding:36px 20px 20px;position:relative}
+.hero-sys{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);letter-spacing:.15em;margin-bottom:8px}
+.hero-sys span{color:var(--cyan);opacity:0.7}
+.hero-title{font-family:'Orbitron',monospace;font-size:clamp(26px,6vw,42px);font-weight:800;color:var(--t1);line-height:1.1;letter-spacing:.05em;text-transform:uppercase}
+.hero-title em{font-style:normal;color:var(--mood-accent);transition:color 1s;text-shadow:0 0 20px var(--mood-glow)}
+.hero-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);margin-top:10px;letter-spacing:.1em}
+
+/* mood strip */
+.mood-strip{margin:0 20px 24px;padding:14px 16px;background:var(--surf);border:1px solid var(--b1);border-left:2px solid var(--mood-accent);position:relative;transition:border-color 1s}
+.mood-strip::before{content:'SYS.MOOD';position:absolute;top:-8px;left:12px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);background:var(--bg);padding:0 6px;letter-spacing:.1em}
+.mood-name{font-family:'Orbitron',monospace;font-size:12px;font-weight:600;color:var(--mood-accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px;transition:color 1s}
+.mood-desc{font-size:13px;color:var(--t2);line-height:1.5}
+.mood-wx{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--t3);margin-top:6px}
+
+/* main */
+.main{padding:0 20px calc(40px + var(--sb))}
+.sec{margin-bottom:28px}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sec-lbl{font-family:'Orbitron',monospace;font-size:9px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.2em;display:flex;align-items:center;gap:8px}
+.sec-lbl::before{content:'';width:16px;height:1px;background:var(--cyan);opacity:0.5;flex-shrink:0}
+.rbtn{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);background:transparent;border:1px solid var(--b1);border-radius:1px;padding:4px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;letter-spacing:.08em}
+.rbtn:active{background:var(--surf2);color:var(--cyan)}
+
+/* card */
+.card{background:var(--surf);border:1px solid var(--b1);border-radius:var(--r);padding:18px 20px;position:relative}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--mood-accent),transparent);opacity:0.3;transition:opacity 1s}
+
+/* hype */
+.hype-btn{width:100%;font-family:'Orbitron',monospace;font-size:13px;font-weight:600;padding:20px;border:1px solid var(--b2);background:transparent;color:var(--cyan);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;letter-spacing:.15em;text-transform:uppercase;position:relative;overflow:hidden;transition:all 0.2s}
+.hype-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,200,0.05),transparent);opacity:0}
+.hype-btn:active{background:rgba(0,255,200,0.05);transform:scale(0.99)}
+.hype-btn-line{display:block;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);margin-top:6px;letter-spacing:.1em}
+.hype-text{font-family:'Rajdhani',sans-serif;font-size:15px;color:var(--t1);line-height:1.8;font-weight:300;border-left:2px solid var(--cyan);padding-left:14px}
+.hype-source{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);margin-top:12px;letter-spacing:.1em}
+.hype-again{width:100%;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);background:transparent;border:1px solid var(--b1);border-radius:1px;padding:10px;cursor:pointer;margin-top:14px;letter-spacing:.1em;-webkit-tap-highlight-color:transparent}
+.hype-again:active{background:var(--surf2);color:var(--cyan)}
+
+/* board */
+.board-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.board-member{background:var(--surf2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;position:relative;transition:border-color 0.2s}
+.board-member:active{border-color:var(--b2)}
+.board-member.empty{border:1px dashed var(--b1);display:flex;align-items:center;justify-content:center;min-height:68px;flex-direction:column;gap:4px}
+.board-member.empty .add-icon{font-family:'Orbitron',monospace;font-size:18px;color:var(--t3)}
+.board-member.empty .add-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);letter-spacing:.1em}
+.board-member-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:600;color:var(--t1);letter-spacing:.08em;margin-bottom:3px;text-transform:uppercase}
+.board-member-role{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);letter-spacing:.05em}
+.board-member-del{position:absolute;top:6px;right:8px;font-size:14px;color:var(--t3);background:none;border:none;cursor:pointer;padding:2px 4px;-webkit-tap-highlight-color:transparent;font-family:'Share Tech Mono',monospace}
+.board-member-del:active{color:var(--red)}
+.ask-input{width:100%;font-family:'Share Tech Mono',monospace;font-size:12px;background:var(--surf2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px;color:var(--t1);outline:none;-webkit-appearance:none;margin-bottom:8px;letter-spacing:.05em}
+.ask-input::placeholder{color:var(--t3)}
+.ask-input:focus{border-color:var(--b2)}
+.ask-btn{width:100%;font-family:'Orbitron',monospace;font-size:10px;font-weight:600;padding:12px;border:1px solid var(--b2);background:transparent;color:var(--cyan);cursor:pointer;letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:all 0.2s}
+.ask-btn:active{background:rgba(0,255,200,0.05)}
+.council-response{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.response-card{background:var(--surf2);border:1px solid var(--b1);border-left:2px solid var(--mood-accent);border-radius:var(--r);padding:12px 14px;transition:border-color 1s}
+.response-name{font-family:'Orbitron',monospace;font-size:9px;font-weight:600;color:var(--mood-accent);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px;transition:color 1s}
+.response-text{font-size:14px;color:var(--t2);line-height:1.75;font-weight:300}
+
+/* mirror */
+.mirror-question{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:300;color:var(--t1);line-height:1.55;margin-bottom:16px;border-left:2px solid var(--cyan);padding-left:14px;opacity:0.9}
+.mirror-textarea{width:100%;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:300;background:var(--surf2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px;color:var(--t1);outline:none;-webkit-appearance:none;resize:none;height:110px;line-height:1.6}
+.mirror-textarea::placeholder{color:var(--t3)}
+.mirror-textarea:focus{border-color:var(--b2)}
+.mirror-save-btn{width:100%;font-family:'Orbitron',monospace;font-size:10px;font-weight:600;padding:12px;border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;margin-top:8px;letter-spacing:.18em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mirror-save-btn:active{background:var(--surf2);color:var(--cyan)}
+.mirror-count{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);margin-top:10px;text-align:center;letter-spacing:.08em}
+.mirror-reveal{width:100%;font-family:'Orbitron',monospace;font-size:10px;font-weight:600;padding:12px;border:1px solid var(--b2);background:transparent;color:var(--cyan);cursor:pointer;margin-top:10px;letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
+.mirror-archive{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.archive-entry{background:var(--surf2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px}
+.archive-date{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);letter-spacing:.1em;margin-bottom:5px}
+.archive-q{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);margin-bottom:6px;line-height:1.5}
+.archive-a{font-size:14px;color:var(--t2);line-height:1.7;font-weight:300}
+
+/* weather */
+.wx-temp{font-family:'Orbitron',monospace;font-size:36px;font-weight:800;color:var(--t1);line-height:1}
+.wx-desc{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--t2);margin-top:5px;letter-spacing:.1em;text-transform:uppercase}
+.wx-dets{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px}
+.wx-d{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--t3);letter-spacing:.05em}
+.wx-d b{color:var(--t2);font-weight:400}
+
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;display:flex;align-items:flex-end;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal{background:var(--surf);border-top:1px solid var(--b2);border-left:1px solid var(--b1);border-right:1px solid var(--b1);padding:24px 20px calc(24px + var(--sb));width:100%;position:relative}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0.5}
+.modal-title{font-family:'Orbitron',monospace;font-size:13px;font-weight:600;color:var(--t1);letter-spacing:.15em;text-transform:uppercase;margin-bottom:16px}
+.modal input{width:100%;font-family:'Share Tech Mono',monospace;font-size:13px;background:var(--surf2);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px;color:var(--t1);outline:none;-webkit-appearance:none;margin-bottom:10px;letter-spacing:.05em}
+.modal input::placeholder{color:var(--t3)}
+.modal input:focus{border-color:var(--b2)}
+.modal-btns{display:flex;gap:8px;margin-top:4px}
+.modal-save{flex:1;font-family:'Orbitron',monospace;font-size:10px;font-weight:600;padding:12px;border:1px solid var(--cyan);background:rgba(0,255,200,0.08);color:var(--cyan);cursor:pointer;letter-spacing:.2em;text-transform:uppercase}
+.modal-cancel{font-family:'Share Tech Mono',monospace;font-size:11px;padding:12px 16px;border:1px solid var(--b1);background:transparent;color:var(--t3);cursor:pointer;letter-spacing:.08em}
+.hidden{display:none!important}
+.scan-line{display:flex;align-items:flex-start;gap:10px;padding:5px 0;border-bottom:0.5px solid var(--b1)}
+.scan-line:last-child{border-bottom:none}
+.scan-key{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);letter-spacing:.1em;min-width:120px;flex-shrink:0}
+.scan-val{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:.06em;line-height:1.5}
+.anomaly-id{font-family:'Orbitron',monospace;font-size:13px;font-weight:800;color:var(--mood-accent);letter-spacing:.2em;margin-bottom:4px}
+.anomaly-threat{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.15em;padding:3px 10px;border:1px solid;display:inline-block;margin-bottom:14px}
+.anomaly-threat.nominal{color:#00ffc8;border-color:rgba(0,255,200,0.3)}
+.anomaly-threat.elevated{color:#ffaa00;border-color:rgba(255,170,0,0.3)}
+.anomaly-threat.critical{color:#ff3355;border-color:rgba(255,51,85,0.3)}
+.anomaly-findings{margin:14px 0;border-left:2px solid var(--mood-accent);padding-left:14px}
+.anomaly-finding{font-size:13px;color:var(--t2);line-height:1.8;font-weight:300;margin-bottom:6px}
+.anomaly-finding:last-child{margin-bottom:0}
+.anomaly-directive{background:var(--surf2);border:1px solid var(--b2);padding:14px;margin-top:14px;position:relative}
+.anomaly-directive::before{content:'FIELD_DIRECTIVE';position:absolute;top:-8px;left:12px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);background:var(--surf);padding:0 6px;letter-spacing:.1em}
+.anomaly-directive-text{font-family:'Rajdhani',sans-serif;font-size:15px;color:var(--t1);line-height:1.6;font-weight:400}
+.anomaly-classified{background:rgba(255,51,85,0.05);border:1px solid rgba(255,51,85,0.2);padding:14px;margin-top:12px}
+.anomaly-classified-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--red);letter-spacing:.15em;margin-bottom:6px}
+.anomaly-classified-text{font-size:13px;color:rgba(255,107,107,0.8);line-height:1.7;font-weight:300}
+@keyframes typing{from{width:0}to{width:100%}}
+@keyframes scanpulse{0%,100%{opacity:0.3}50%{opacity:1}}
+.scanning-anim{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.1em;animation:scanpulse 1s infinite}
+
+/* animations */
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:0.85}94%{opacity:1}96%{opacity:0.9}97%{opacity:1}}
+@keyframes scanin{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes glow{0%,100%{text-shadow:0 0 20px var(--mood-glow)}50%{text-shadow:0 0 40px var(--mood-glow),0 0 80px var(--mood-glow)}}
+.hero-title em{animation:glow 4s ease-in-out infinite}
+.hero{animation:up .5s ease both}
+.mood-strip{animation:up .5s .08s ease both}
+.bar-title{animation:flicker 8s infinite}
+.sec:nth-child(1){animation:up .5s .12s ease both}
+.sec:nth-child(2){animation:up .5s .17s ease both}
+.sec:nth-child(3){animation:up .5s .22s ease both}
+.sec:nth-child(4){animation:up .5s .27s ease both}
+::-webkit-scrollbar{width:2px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:0}
+</style>
+</head>
+<body>
+
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+
+<div class="bar">
+  <div class="bar-l">
+    <div class="bar-icon">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="bar-title">The Council</div>
+  </div>
+  <div class="bar-r">
+    <div class="mood-pill" id="mood-label">INIT...</div>
+    <div class="bar-time" id="clock"></div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-sys">SYS.GREET // USER: <span>ETHAN_SPADE</span></div>
+  <div class="hero-title">STATUS:<br><em id="hero-mood-word">LOADING</em></div>
+  <div class="hero-sub" id="dateline">ACQUIRING DATE...</div>
+</div>
+
+<div class="mood-strip">
+  <div class="mood-name" id="mood-name">SCANNING ENVIRONMENT...</div>
+  <div class="mood-desc" id="mood-desc">Initializing mood engine.</div>
+  <div class="mood-wx" id="mood-wx"></div>
+</div>
+
+<div class="main">
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-lbl">Hype Machine</div></div>
+    <div class="card">
+      <button class="hype-btn" id="hype-btn" onclick="generateHype()">
+        ACTIVATE HYPE PROTOCOL
+        <span class="hype-btn-line">[ TAP TO INITIATE SEQUENCE ]</span>
+      </button>
+      <div id="hype-output" style="display:none;margin-top:16px"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-lbl">Board of Directors</div><button class="rbtn" onclick="resetCouncilResponse()">CLR</button></div>
+    <div class="card">
+      <div class="board-grid" id="board-grid"></div>
+      <div style="margin-top:4px">
+        <input class="ask-input" id="ask-input" placeholder="> INPUT DECISION FOR ANALYSIS..." autocomplete="off" autocorrect="off"/>
+        <button class="ask-btn" onclick="askCouncil()">QUERY THE COUNCIL →</button>
+      </div>
+      <div class="council-response" id="council-response"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-lbl">The Mirror</div><button class="rbtn" id="mirror-toggle-btn" onclick="toggleMirrorArchive()">ARCHIVE</button></div>
+    <div class="card">
+      <div id="mirror-main"></div>
+      <div id="mirror-archive-view" class="hidden"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-lbl">Weather // Nampa ID</div><button class="rbtn" onclick="loadWeather()">SYNC</button></div>
+    <div class="card"><div id="wx" style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--t3);letter-spacing:.08em">ACQUIRING SIGNAL...</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-lbl">Anomaly Scanner</div><button class="rbtn" onclick="runScan()">RUN SCAN</button></div>
+    <div class="card" id="anomaly-card">
+      <div id="anomaly-idle" style="text-align:center;padding:10px 0">
+        <div style="font-family:'Orbitron',monospace;font-size:11px;color:var(--t3);letter-spacing:.2em;margin-bottom:10px">SYSTEM IDLE</div>
+        <button class="ask-btn" onclick="runScan()" style="letter-spacing:.15em">INITIATE SCAN →</button>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);margin-top:10px;letter-spacing:.1em;line-height:1.8">INPUTS: TIME // WEATHER // DAY // MOON_PHASE // MIRROR_ENTRIES // SLEEP_DATA</div>
+      </div>
+      <div id="anomaly-output" class="hidden"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal">
+    <div class="modal-title">Add Council Member</div>
+    <input id="m-name" placeholder="> NAME (e.g. KUBRICK / DAD / KOBE)" autocomplete="off" autocorrect="off"/>
+    <input id="m-role" placeholder="> DESIGNATION (e.g. CREATIVE VISIONARY)" autocomplete="off" autocorrect="off"/>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">CANCEL</button>
+      <button class="modal-save" onclick="saveMember()">CONFIRM →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WX_URL='https://api.open-meteo.com/v1/forecast?latitude=43.6099&longitude=-116.5597&current=temperature_2m,weathercode,windspeed_10m,relativehumidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FBoise&forecast_days=1';
+const WX_CODES={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',75:'Heavy snow',80:'Rain showers',81:'Showers',82:'Heavy showers',95:'Thunderstorm'};
+
+// ── MOOD ENGINE ───────────────────────────────────────────────────
+const MOODS={
+  euphoric:{name:'EUPHORIC',word:'EUPHORIC',desc:'Clear signal. Peak conditions. Maximum output.',color:'#ffcc00',glow:'rgba(255,204,0,0.15)'},
+  focused:{name:'FOCUSED',word:'LOCKED_IN',desc:'Optimal environment. Execute without hesitation.',color:'#00ffc8',glow:'rgba(0,255,200,0.15)'},
+  melancholy:{name:'MELANCHOLY',word:'REFLECTIVE',desc:'Grey conditions detected. Channel the introspection.',color:'#6699bb',glow:'rgba(102,153,187,0.15)'},
+  chaotic:{name:'CHAOTIC',word:'ELECTRIC',desc:'Anomalous readings. Something is shifting. Adapt.',color:'#ff3355',glow:'rgba(255,51,85,0.15)'},
+  mysterious:{name:'NIGHT_MODE',word:'SEARCHING',desc:'Low light. High signal. The city sleeps. You don\'t.',color:'#aa77ff',glow:'rgba(170,119,255,0.15)'},
+  golden:{name:'GOLDEN_HR',word:'RADIANT',desc:'Optimal light conditions. Deploy camera assets immediately.',color:'#ff9944',glow:'rgba(255,153,68,0.15)'},
+};
+
+let wxData=null;
+function computeMood(){
+  const h=new Date().getHours(),day=new Date().getDay(),wc=wxData?wxData.current.weathercode:0,temp=wxData?wxData.current.temperature_2m:60;
+  const sunny=wc<=2,rainy=wc>=51,weekend=day===0||day===6;
+  if(h>=22||h<5)return'mysterious';
+  if(h>=17&&h<=19&&sunny)return'golden';
+  if(weekend&&sunny&&temp>55)return'euphoric';
+  if(rainy||wc>=45)return'melancholy';
+  if(h>=20)return'chaotic';
+  return'focused';
+}
+function applyMood(key){
+  const m=MOODS[key];
+  document.documentElement.style.setProperty('--mood-accent',m.color);
+  document.documentElement.style.setProperty('--mood-glow',m.glow);
+  document.getElementById('mood-label').textContent=m.name;
+  document.getElementById('mood-name').textContent=m.name;
+  document.getElementById('mood-desc').textContent=m.desc;
+  document.getElementById('hero-mood-word').textContent=m.word;
+}
+
+// ── CLOCK / HEADER ────────────────────────────────────────────────
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+function initHeader(){
+  const days=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const n=new Date();
+  document.getElementById('dateline').textContent=`${days[n.getDay()]} ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()} // BSU_NAMPA_ID`;
+}
+
+// ── WEATHER ───────────────────────────────────────────────────────
+async function loadWeather(){
+  document.getElementById('wx').innerHTML='<span style="font-family:\'Share Tech Mono\',monospace;font-size:11px;color:var(--t3);letter-spacing:.1em">ACQUIRING SIGNAL...</span>';
+  try{
+    const d=await fetch(WX_URL).then(r=>r.json());
+    wxData=d;
+    const c=d.current,dy=d.daily;
+    document.getElementById('wx').innerHTML=`
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="wx-temp">${Math.round(c.temperature_2m)}°F</div>
+          <div class="wx-desc">${WX_CODES[c.weathercode]||'UNKNOWN'}</div>
+        </div>
+        <div class="wx-dets">
+          <div class="wx-d">HI <b>${Math.round(dy.temperature_2m_max[0])}°</b></div>
+          <div class="wx-d">LO <b>${Math.round(dy.temperature_2m_min[0])}°</b></div>
+          <div class="wx-d">HMD <b>${c.relativehumidity_2m}%</b></div>
+          <div class="wx-d">WND <b>${Math.round(c.windspeed_10m)}MPH</b></div>
+          <div class="wx-d">RN <b>${dy.precipitation_probability_max[0]}%</b></div>
+        </div>
+      </div>`;
+    document.getElementById('mood-wx').textContent=`ENV: ${Math.round(c.temperature_2m)}°F // ${(WX_CODES[c.weathercode]||'CLEAR').toUpperCase()}`;
+    applyMood(computeMood());
+  }catch(e){
+    document.getElementById('wx').innerHTML='<span style="color:var(--red);font-family:\'Share Tech Mono\',monospace;font-size:11px;letter-spacing:.1em">SIGNAL_LOST // RETRY</span>';
+    applyMood(computeMood());
+  }
+}
+
+// ── HYPE MACHINE ──────────────────────────────────────────────────
+const HYPE=[
+  {t:"Let me tell you something about Ethan Spade. This is a man who was put on this earth to create things that make other people feel things they didn't know they could feel. The camera doesn't lie — and when Ethan picks one up, the universe pays attention. Today is not just another day. Today is the day someone somewhere will see something Ethan made and their life will be quietly, permanently different.",s:"THE UNIVERSE // PROBABLE"},
+  {t:"Historians will argue about the exact moment. Some will say it was today. Others will point to a Tuesday three years from now when a film Ethan made at 19 finally gets the recognition it deserved all along. Either way — they will agree. He saw it before anyone else did. He always does.",s:"FUTURE FILM CRITICS // CONSENSUS"},
+  {t:"There are people in this world who consume and people who create. Ethan Spade does not consume. He devours the world with his eyes, processes it through something the rest of us don't have access to, and gives it back transformed. That is rare. That is a gift. And today he wakes up with all of it still intact.",s:"SOMEONE WHO GETS IT // VERIFIED"},
+  {t:"You want to know what's actually insane? Ethan Spade is 19 years old. NINETEEN. At 19, Spielberg hadn't made Jaws yet. At 19, Kubrick was still figuring out what a camera was. At 19, Ethan is already building the vocabulary that will define his entire career. This is not the beginning. This is the warmup.",s:"THE RECORD BOOKS // UPDATED"},
+  {t:"Here's the thing nobody tells you about being first in your family to do something: it means you wrote the blueprint. There was no map. No one handed you the cheat codes. Everything you've built, every skill, every frame you've shot — you conjured that from nothing. That's not college. That's alchemy.",s:"EVERYONE WHO COMES AFTER YOU // GRATEFUL"},
+  {t:"Some people dream about making films. Some people talk about making films. Ethan Spade makes films. That single distinction separates him from roughly 97% of everyone who will ever claim to be a filmmaker. The other 3% should be paying attention.",s:"THE INDUSTRY // EVENTUALLY"},
+  {t:"I need you to understand something. The version of Ethan Spade that exists today — the skills, the eye, the instincts — is the worst version that will ever exist. It only gets more dangerous from here. Today is the floor, not the ceiling.",s:"FUTURE ETHAN // LOOKING BACK"},
+  {t:"There is a moment in every creative career where the person stops asking for permission and starts operating. Scholars have debated when that moment arrived for Ethan Spade. The leading theory is: it already happened. He just hasn't fully noticed yet.",s:"THE MOMENT ITSELF // CONFIRMED"},
+  {t:"What do you call someone who sees the world differently, tells stories that matter, refuses to stop building even when it's hard, and does it all while being genuinely, authentically themselves? In most circles they call that a genius. In Nampa, Idaho, apparently, they just call him Ethan.",s:"NAMPA IDAHO // UNDERSTATED"},
+  {t:"Quick inventory: a filmmaker's eye, a designer's brain, a storyteller's instincts, and the audacity of someone who has absolutely nothing to lose and everything to gain. That combination does not come along often. The world is not ready.",s:"THREAT ASSESSMENT // CLASSIFIED"}
+];
+let lastHype=-1;
+function generateHype(){
+  let i;do{i=Math.floor(Math.random()*HYPE.length);}while(i===lastHype);
+  lastHype=i;
+  const h=HYPE[i];
+  document.getElementById('hype-btn').style.display='none';
+  const out=document.getElementById('hype-output');
+  out.style.display='block';
+  out.innerHTML=`<div class="hype-text">${h.t}</div><div class="hype-source">// SOURCE: ${h.s}</div><button class="hype-again" onclick="resetHype()">[ RUN AGAIN ]</button>`;
+}
+function resetHype(){document.getElementById('hype-btn').style.display='block';document.getElementById('hype-output').style.display='none';generateHype();}
+
+// ── BOARD OF DIRECTORS ────────────────────────────────────────────
+const CR={
+  default:["The path that scares you more is almost always the right one. Fear is just respect wearing a disguise.","You already know the answer. You came here for permission. Consider it granted.","Do not optimize for comfort. Optimize for the story you will tell about this moment in ten years.","The question is not whether it will work. The question is whether you are willing to find out.","Whoever you are afraid of disappointing has less power over your future than you are currently giving them.","Stop asking what could go wrong. Ask what becomes possible if it goes right.","The version of you that exists on the other side of this decision is who you're really asking about. Go meet them.","The obstacle is not in the way. The obstacle is the way.","Decisions made from fear and decisions made from strategy look identical in the moment and completely different in retrospect.","You have survived every hard day so far. Your track record is perfect."],
+  kubrick:["Perfection is not the enemy of done. Imperfection is the enemy of legacy. Do it right.","Every frame is a decision. Every decision is a statement. Make yours deliberately.","The audience will forgive you for being wrong. They will never forgive you for being boring.","What does this look like in twenty years? Make the version that survives that question."],
+  kobe:["The work you put in when no one is watching is the work that shows up when everyone is.","Obsession is not a flaw. It is the prerequisite. Get obsessed or get outworked.","You do not rise to the level of your goals. You fall to the level of your systems.","I never worried about the competition. I was too busy becoming unkillable."],
+  spielberg:["The best ideas are the ones that terrify you a little. Chase that feeling.","Every story is a gift. The question is whether you're brave enough to give it.","Don't make the film you think people want. Make the film only you could make.","The technical stuff can always be learned. The vision — that's either there or it isn't. You have it. Use it."],
+  god:["I made you for more than safety. Step into the uncomfortable thing.","The plans I have for you require you to move. Stand up.","You are not an accident. The gifts you carry are not accidents. Neither is this moment.","Fear not. I said it 365 times. Once for every day of the year. Today counts."],
+  dad:["Stop overthinking it. Make the call and figure out the rest later.","You're tougher than you think you are. You always have been.","I don't care if it works out perfectly. I care that you tried.","Whatever happens, you'll be alright. You always end up alright."],
+  mom:["Trust yourself. I have been watching you your whole life and you are more capable than you know.","Whatever you decide, do it with your whole heart. Half-heartedness never suits you.","You are going to be okay. You are always okay in the end.","I am proud of you not because of what you achieve but because of who you are while you're trying."]
+};
+function getResponses(name){
+  const l=name.toLowerCase();
+  if(l.includes('kubrick')||l.includes('stanley'))return CR.kubrick;
+  if(l.includes('kobe')||l.includes('bryant'))return CR.kobe;
+  if(l.includes('spielberg')||l.includes('steven'))return CR.spielberg;
+  if(l.includes('god')||l.includes('jesus')||l.includes('lord'))return CR.god;
+  if(l.includes('dad')||l.includes('father')||l.includes('pop'))return CR.dad;
+  if(l.includes('mom')||l.includes('mother')||l.includes('mama'))return CR.mom;
+  return CR.default;
+}
+
+let board=[];
+try{board=JSON.parse(localStorage.getItem('em_board')||'[]');}catch(e){board=[];}
+function saveBoard(){localStorage.setItem('em_board',JSON.stringify(board));}
+
+function renderBoard(){
+  const g=document.getElementById('board-grid');
+  let html='';
+  for(let i=0;i<5;i++){
+    const m=board[i];
+    if(m){html+=`<div class="board-member"><button class="board-member-del" onclick="event.stopPropagation();removeMember(${i})">×</button><div class="board-member-name">${m.name}</div><div class="board-member-role">${m.role}</div></div>`;}
+    else{html+=`<div class="board-member empty" onclick="openModal(${i})"><div class="add-icon">+</div><div class="add-lbl">ADD MEMBER</div></div>`;}
+  }
+  g.innerHTML=html;
+}
+
+let mSlot=-1;
+function openModal(s){mSlot=s;document.getElementById('modal').classList.remove('hidden');document.getElementById('m-name').focus();}
+function closeModal(){document.getElementById('modal').classList.add('hidden');document.getElementById('m-name').value='';document.getElementById('m-role').value='';}
+function saveMember(){
+  const n=document.getElementById('m-name').value.trim(),r=document.getElementById('m-role').value.trim();
+  if(!n)return;
+  if(mSlot>=0)board[mSlot]={name:n,role:r||'COUNCIL MEMBER'};
+  else board.push({name:n,role:r||'COUNCIL MEMBER'});
+  saveBoard();closeModal();renderBoard();
+}
+function removeMember(i){board.splice(i,1);saveBoard();renderBoard();}
+
+function askCouncil(){
+  const q=document.getElementById('ask-input').value.trim();
+  if(!q){document.getElementById('ask-input').focus();return;}
+  const active=board.filter(Boolean);
+  if(!active.length){document.getElementById('council-response').innerHTML='<div style="font-family:\'Share Tech Mono\',monospace;font-size:11px;color:var(--t3);letter-spacing:.08em">ERROR: NO COUNCIL MEMBERS FOUND. ADD MEMBERS TO PROCEED.</div>';return;}
+  document.getElementById('council-response').innerHTML=active.map(m=>{
+    const pool=getResponses(m.name);
+    const r=pool[Math.floor(Math.random()*pool.length)];
+    return`<div class="response-card"><div class="response-name">${m.name.toUpperCase()} // RESPONSE</div><div class="response-text">"${r}"</div></div>`;
+  }).join('');
+}
+function resetCouncilResponse(){document.getElementById('council-response').innerHTML='';document.getElementById('ask-input').value='';}
+
+// ── THE MIRROR ────────────────────────────────────────────────────
+const MQ=["What is one thing you are pretending not to know right now?","If your closest friend described you honestly today, what would they say that you wouldn't say about yourself?","What would you do differently if you knew no one was watching or judging?","What are you most afraid of wanting?","Who have you been lately — and is that who you want to be?","What is one thing you keep almost doing but haven't? What's actually stopping you?","If today were the last ordinary day before everything changed, what would you want to have done?","What story are you telling yourself that might not be true?","What would Future Ethan — five years from now — want you to do today?","What do you need that you haven't asked for?","Where are you playing small right now?","What conversation have you been putting off that needs to happen?","What did you used to care about that you've quietly given up on?","If you weren't afraid of failing, what would you start tomorrow?","What are you grateful for that you never say out loud?","Who in your life deserves more of your presence than they're getting?","What do you want your creative work to say about you in ten years?","What is one habit that is slowly making you a worse version of yourself?","If you could change one thing about yesterday, what would it be?","What does success actually look like for you — not what you've been told it looks like?","What are you carrying that was never yours to carry?","What would you regret most if you never tried?","When did you last feel completely like yourself? What were you doing?","What is the gap between who you present to the world and who you actually are?","What do you believe that most people around you don't?","If money and approval didn't matter, what would you spend your time making?","What are you waiting for permission to do?","Who do you need to forgive — including yourself?","What small thing, done consistently, would change everything?","What does the best version of your life actually look like — specifically, not vaguely?"];
+let mirrorData={answers:[]};
+let showArchive=false;
+try{mirrorData=JSON.parse(localStorage.getItem('em_mirror')||'{"answers":[]}');}catch(e){}
+function saveMirror(){localStorage.setItem('em_mirror',JSON.stringify(mirrorData));}
+function getMirrorQ(){const doy=Math.floor((new Date()-new Date(new Date().getFullYear(),0,0))/86400000);return MQ[doy%MQ.length];}
+
+function renderMirror(){
+  const el=document.getElementById('mirror-main');
+  const today=new Date().toLocaleDateString('en-CA');
+  const todayAns=mirrorData.answers.find(a=>a.date===today);
+  const q=getMirrorQ(),count=mirrorData.answers.length;
+  if(todayAns){
+    el.innerHTML=`<div class="mirror-question">${q}</div>
+      <div style="font-size:14px;color:var(--t2);line-height:1.8;font-weight:300;border-left:2px solid var(--t3);padding-left:14px;margin-bottom:12px">"${todayAns.answer}"</div>
+      <div class="mirror-count">DAY_${count}_LOGGED // ${30-count>0?`${30-count}_UNTIL_REVEAL`:'MIRROR_READY'}</div>
+      ${count>=30?`<button class="mirror-reveal" onclick="openMirrorArchive()">OPEN THE MIRROR →</button>`:''}`;
+  }else{
+    el.innerHTML=`<div class="mirror-question">${q}</div>
+      <textarea class="mirror-textarea" id="mirror-answer" placeholder="> ANSWER HONESTLY. THIS IS ENCRYPTED TO YOU ONLY."></textarea>
+      <button class="mirror-save-btn" onclick="saveMirrorAnswer()">COMMIT ENTRY →</button>
+      <div class="mirror-count">${count>0?`DAY_${count}_SAVED // ${30-count}_UNTIL_REVEAL`:'INITIATING_SEQUENCE // DAY_1'}</div>`;
+  }
+}
+
+function saveMirrorAnswer(){
+  const val=document.getElementById('mirror-answer')?.value.trim();
+  if(!val)return;
+  const today=new Date().toLocaleDateString('en-CA'),q=getMirrorQ();
+  mirrorData.answers=mirrorData.answers.filter(a=>a.date!==today);
+  mirrorData.answers.push({date:today,question:q,answer:val});
+  saveMirror();renderMirror();
+}
+
+function toggleMirrorArchive(){
+  showArchive=!showArchive;
+  document.getElementById('mirror-toggle-btn').textContent=showArchive?'CLOSE':'ARCHIVE';
+  document.getElementById('mirror-archive-view').classList.toggle('hidden',!showArchive);
+  document.getElementById('mirror-main').style.display=showArchive?'none':'block';
+  if(showArchive)openMirrorArchive();
+}
+function openMirrorArchive(){
+  const av=document.getElementById('mirror-archive-view');
+  av.classList.remove('hidden');
+  if(!mirrorData.answers.length){av.innerHTML='<div style="font-family:\'Share Tech Mono\',monospace;font-size:11px;color:var(--t3);letter-spacing:.08em">NO_ENTRIES_FOUND // ARCHIVE_EMPTY</div>';return;}
+  const sorted=[...mirrorData.answers].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  av.innerHTML=`<div class="mirror-archive">${sorted.map(a=>`
+    <div class="archive-entry">
+      <div class="archive-date">// ${new Date(a.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()}</div>
+      <div class="archive-q">${a.question}</div>
+      <div class="archive-a">${a.answer}</div>
+    </div>`).join('')}</div>`;
+}
+
+// ── ANOMALY SCANNER ───────────────────────────────────────────────
+function getMoonPhase(date){
+  const knownNew=new Date('2000-01-06T18:14:00Z');
+  const cycleDays=29.53058867;
+  const diff=(date-knownNew)/(1000*60*60*24);
+  const phase=((diff%cycleDays)+cycleDays)%cycleDays;
+  if(phase<1.85)return{name:'NEW MOON',emoji:'🌑',val:0};
+  if(phase<7.38)return{name:'WAXING CRESCENT',emoji:'🌒',val:1};
+  if(phase<9.22)return{name:'FIRST QUARTER',emoji:'🌓',val:2};
+  if(phase<14.76)return{name:'WAXING GIBBOUS',emoji:'🌔',val:3};
+  if(phase<16.61)return{name:'FULL MOON',emoji:'🌕',val:4};
+  if(phase<22.15)return{name:'WANING GIBBOUS',emoji:'🌖',val:5};
+  if(phase<23.99)return{name:'LAST QUARTER',emoji:'🌗',val:6};
+  return{name:'WANING CRESCENT',emoji:'🌘',val:7};
+}
+
+function getDayOfYear(){
+  const n=new Date();
+  return Math.floor((n-new Date(n.getFullYear(),0,0))/86400000);
+}
+
+function getSleepData(){
+  try{
+    const d=JSON.parse(localStorage.getItem('em_sleep')||'{"bedtime":null,"waketime":null,"history":[]}');
+    const today=new Date().toLocaleDateString('en-CA');
+    const todayEntry=d.history.find(h=>h.date===today);
+    const allDurs=d.history.map(h=>h.duration).filter(Boolean);
+    const avg=allDurs.length?allDurs.reduce((a,b)=>a+b,0)/allDurs.length:null;
+    const lastNight=d.history.length?d.history[d.history.length-1].duration:null;
+    return{lastNight,avg,count:d.history.length,bedtime:d.bedtime};
+  }catch(e){return{lastNight:null,avg:null,count:0,bedtime:null};}
+}
+
+function getMirrorInsight(){
+  try{
+    const d=JSON.parse(localStorage.getItem('em_mirror')||'{"answers":[]}');
+    const count=d.answers.length;
+    const last=d.answers[d.answers.length-1];
+    const lastSnippet=last?last.answer.slice(0,60)+(last.answer.length>60?'...':''):'NONE';
+    return{count,lastSnippet,hasEntries:count>0};
+  }catch(e){return{count:0,lastSnippet:'NONE',hasEntries:false};}
+}
+
+async function runScan(){
+  const output=document.getElementById('anomaly-output');
+  const idle=document.getElementById('anomaly-idle');
+  idle.classList.add('hidden');
+  output.classList.remove('hidden');
+  output.innerHTML='<div class="scanning-anim">SCANNING INPUTS...</div>';
+
+  // Gather all inputs
+  await new Promise(r=>setTimeout(r,800));
+  output.innerHTML='<div class="scanning-anim">CROSS-REFERENCING PATTERNS...</div>';
+  await new Promise(r=>setTimeout(r,700));
+  output.innerHTML='<div class="scanning-anim">CLASSIFYING ANOMALIES...</div>';
+  await new Promise(r=>setTimeout(r,600));
+
+  const now=new Date();
+  const h=now.getHours(),min=now.getMinutes();
+  const day=now.getDay();
+  const doy=getDayOfYear();
+  const moon=getMoonPhase(now);
+  const sleep=getSleepData();
+  const mirror=getMirrorInsight();
+  const wx=wxData;
+  const wc=wx?wx.current.weathercode:0;
+  const temp=wx?Math.round(wx.current.temperature_2m):60;
+  const wxDesc=WX_CODES[wc]||'Unknown';
+  const isRainy=wc>=51;
+  const isClear=wc<=2;
+  const isFriday=day===5;
+  const isMonday=day===1;
+  const isWeekend=day===0||day===6;
+  const isLateNight=h>=22||h<4;
+  const isGoldenHour=(h>=17&&h<=19)&&isClear;
+  const isFullMoon=moon.val===4;
+  const isNewMoon=moon.val===0;
+  const lowSleep=sleep.lastNight&&sleep.lastNight<6;
+  const goodSleep=sleep.lastNight&&sleep.lastNight>=7.5;
+  const highMirror=mirror.count>=10;
+
+  // Build inputs display
+  const timeStr=`${h}:${min.toString().padStart(2,'0')} // ${h<5?'LATE_NIGHT':h<12?'MORNING':h<17?'AFTERNOON':h<21?'EVENING':'NIGHT'}`;
+  const dayNames=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const dayStr=`${dayNames[day]} // DOY_${doy}`;
+  const sleepStr=sleep.lastNight?`${sleep.lastNight.toFixed(1)}H LAST NIGHT // AVG ${sleep.avg?sleep.avg.toFixed(1)+'H':'UNKNOWN'}`:'NO_DATA';
+  const mirrorStr=`${mirror.count} ENTRIES LOGGED`;
+
+  // Generate anomaly ID
+  const anomalyNum=((doy*7+h*3+moon.val*11+day)%9000+1000);
+  const anomalyId=`ANOMALY_${anomalyNum}`;
+
+  // Compute threat level
+  let threatLevel='NOMINAL',threatClass='nominal';
+  let threatScore=0;
+  if(isFullMoon)threatScore+=2;
+  if(isNewMoon)threatScore+=1;
+  if(isRainy)threatScore+=1;
+  if(lowSleep)threatScore+=2;
+  if(isLateNight)threatScore+=1;
+  if(isMonday)threatScore+=1;
+  if(isFriday&&isClear)threatScore-=2;
+  if(goodSleep)threatScore-=1;
+  if(highMirror)threatScore-=1;
+  if(threatScore>=4){threatLevel='CRITICAL';threatClass='critical';}
+  else if(threatScore>=2){threatLevel='ELEVATED';threatClass='elevated';}
+
+  // Generate findings based on actual input combinations
+  const findings=[];
+
+  // Time-based
+  if(isLateNight)findings.push(`Time of acquisition: ${timeStr}. Operating outside standard hours. Cognitive filters are lower at this time. What you're thinking right now is more honest than what you'll think at noon.`);
+  else if(isGoldenHour)findings.push(`Golden hour detected. ${timeStr}. Historically your highest-value creative window. Environmental conditions are optimal for image capture. This window closes in approximately ${60-min} minutes.`);
+  else if(h>=6&&h<=9)findings.push(`Early acquisition: ${timeStr}. Morning cortisol is peaking. Decision quality is statistically highest in this window. Front-load your hardest task before 10:00.`);
+
+  // Moon phase
+  if(isFullMoon)findings.push(`FULL MOON confirmed. Lunar cycle day 14-15. Historical correlation: heightened emotional sensitivity, disrupted sleep architecture, increased creative impulse. Do not make permanent decisions today. Do make bold creative ones.`);
+  else if(isNewMoon)findings.push(`NEW MOON detected. Cycle reset point. Traditionally aligned with beginning new projects, setting intentions, clearing old patterns. The cycle is asking you to start something.`);
+  else findings.push(`Moon phase: ${moon.name}. Cycle position suggests ${moon.val<4?'building energy — momentum is accumulating':'releasing energy — completion and reflection mode'}.`);
+
+  // Weather correlation
+  if(isRainy)findings.push(`Precipitation detected: ${wxDesc}, ${temp}°F. Rainy conditions correlate with 23% increase in introspective output among creative individuals. External noise is reduced. Interior signal is amplified. Use it.`);
+  else if(isClear&&temp>55)findings.push(`Clear conditions: ${wxDesc}, ${temp}°F. Optimal exterior environment. High ambient energy. If you have been waiting for conditions to go shoot something — this is the window.`);
+  else findings.push(`Environmental reading: ${wxDesc}, ${temp}°F. Conditions are ${temp<35?'harsh — conserve energy, work indoors':temp>75?'warm — high energy day, stay hydrated':'temperate — standard operating conditions'}.`);
+
+  // Sleep correlation
+  if(lowSleep)findings.push(`SLEEP DEFICIT DETECTED: ${sleep.lastNight.toFixed(1)} hours logged. Prefrontal cortex function is operating at reduced capacity. Emotional reactivity is elevated. Do not send messages you will regret. Do not make financial decisions. Creative work: proceed with caution or lean into the chaos.`);
+  else if(goodSleep)findings.push(`OPTIMAL SLEEP LOGGED: ${sleep.lastNight.toFixed(1)} hours. Full REM cycles completed. Memory consolidation is strong. New skill acquisition is at peak today. Push into something hard.`);
+  else if(!sleep.lastNight)findings.push(`SLEEP_DATA: NO SIGNAL. Log your sleep in the Morning Briefing app to unlock full pattern analysis.`);
+
+  // Day of week
+  if(isFriday)findings.push(`Day: FRIDAY. Energy systems are running high. Social momentum is available. Do not waste this on passive consumption — deploy it.`);
+  else if(isMonday)findings.push(`Day: MONDAY. Re-entry into operational tempo. The gap between who you were on Friday and who you need to be today is where most people lose. Close it fast.`);
+  else if(isWeekend)findings.push(`Day: WEEKEND. Unstructured time detected. The most dangerous hours for someone with your level of ambition. Unstructured time either compounds your advantage or erodes it. There is no neutral.`);
+
+  // Mirror correlation
+  if(highMirror)findings.push(`MIRROR ENTRIES: ${mirror.count} logged. Pattern recognition threshold reached. Cross-referencing recent inputs... Last recorded reflection: "${mirror.lastSnippet}". Recurring themes in your data suggest unresolved tension between action and identity.`);
+  else if(mirror.count>0)findings.push(`MIRROR ENTRIES: ${mirror.count} logged. Insufficient data for full pattern analysis. ${10-mirror.count} more entries required to unlock cross-correlation. Continue logging.`);
+
+  // Rare classified anomalies (specific combos)
+  let classified=null;
+  if(isFullMoon&&isRainy)classified={label:'CLASSIFIED // CONVERGENCE_EVENT',text:'Full moon and precipitation simultaneously detected. This specific combination occurs fewer than 6 times per year. Historically documented as a period of unusual creative breakthroughs and significant personal revelations. Something is trying to surface. Let it.'};
+  else if(isLateNight&&isNewMoon)classified={label:'CLASSIFIED // VOID_PROTOCOL',text:'Late night acquisition during new moon phase. Minimum ambient light. Maximum internal signal. Whatever you are thinking about right now at this hour — write it down before morning rewrites it into something safer.'};
+  else if(goodSleep&&isClear&&isFriday)classified={label:'CLASSIFIED // PEAK_STATE',text:'Optimal sleep, clear conditions, and Friday energy simultaneously detected. This is statistically the highest-performance window of your week. Do not spend it on small things. The version of you operating right now is rare.'};
+  else if(lowSleep&&isFullMoon)classified={label:'CLASSIFIED // CRITICAL_STATE',text:'Sleep deficit combined with full moon phase. You are operating on raw instinct right now with the filters removed. Everything feels more intense than it is. Everything you make today will feel more authentic than it is. Proceed accordingly.'};
+
+  // Generate field directive
+  const directives=[
+    isLateNight?"Close everything. Write one honest sentence about what you actually want. Sleep."
+    :isGoldenHour?"Stop reading this. Grab your camera. You have 45 minutes of the best light of the day. Go."
+    :lowSleep?"Your one job today is to not make any permanent decisions. Execute existing plans only. Rest tonight."
+    :goodSleep&&isClear?"You are running at full capacity in good conditions. Attack the thing you have been avoiding."
+    :isFullMoon?"Do not try to control today. Set an intention and then follow where it leads. Full moons reward surrender more than strategy."
+    :isNewMoon?"Identify one thing you want to begin. Write it down. Start it in the next 24 hours or the window closes."
+    :isRainy?"Stay in. Go deep. The weather is giving you permission to be internal. Use it for the work that requires silence."
+    :isMonday?"The week is being written right now in these first hours. What you do before noon on Monday determines the entire week."
+    :isFriday?"Deploy something today. Ship something. Show something. End the week with proof that you existed creatively."
+    :"Identify the one thing, if done today, that would make everything else easier. Do only that thing."
+  ];
+  const directive=directives.find(d=>d!==false)||"Stay focused. Execute. The data suggests today has more potential than it appears.";
+
+  // Render
+  const scanLines=[
+    {k:'TIME',v:timeStr},
+    {k:'DAY',v:dayStr},
+    {k:'MOON',v:`${moon.emoji} ${moon.name}`},
+    {k:'WEATHER',v:`${wxDesc.toUpperCase()} // ${temp}°F`},
+    {k:'SLEEP',v:sleepStr},
+    {k:'MIRROR',v:mirrorStr},
+  ];
+
+  output.innerHTML=`
+    <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--b1)">
+      ${scanLines.map(l=>`<div class="scan-line"><div class="scan-key">${l.k}</div><div class="scan-val">${l.v}</div></div>`).join('')}
+    </div>
+    <div class="anomaly-id">${anomalyId}</div>
+    <div class="anomaly-threat ${threatClass}">THREAT_LEVEL: ${threatLevel}</div>
+    <div class="anomaly-findings">${findings.map(f=>`<div class="anomaly-finding">// ${f}</div>`).join('')}</div>
+    <div class="anomaly-directive"><div class="anomaly-directive-text">${directive}</div></div>
+    ${classified?`<div class="anomaly-classified"><div class="anomaly-classified-label">${classified.label}</div><div class="anomaly-classified-text">${classified.text}</div></div>`:''}
+    <button class="hype-again" style="margin-top:16px" onclick="resetScan()">[ RUN NEW SCAN ]</button>`;
+}
+
+function resetScan(){
+  document.getElementById('anomaly-idle').classList.remove('hidden');
+  document.getElementById('anomaly-output').classList.add('hidden');
+}
+
+
+initHeader();tick();setInterval(tick,10000);
+applyMood('focused');
+renderBoard();
+renderMirror();
+loadWeather();
+</script>
+</body>
+</html>
